@@ -680,13 +680,6 @@ static int	dbconn_open(zbx_dbconn_t *db)
 	if (ZBX_DB_FAIL == ret || ZBX_DB_DOWN == ret)
 		goto out;
 
-	/* disable "nonstandard use of \' in a string literal" warning */
-	if (0 < (ret = dbconn_execute(db, "set escape_string_warning to off")))
-		ret = ZBX_DB_OK;
-
-	if (ZBX_DB_OK != ret)
-		goto out;
-
 	/* increase float precision */
 	if (0 < (ret = dbconn_execute(db, "set extra_float_digits to 3")))
 		ret = ZBX_DB_OK;
@@ -706,6 +699,16 @@ static int	dbconn_open(zbx_dbconn_t *db)
 		ZBX_PG_ESCAPE_BACKSLASH = (0 == strcmp(row[0], "off"));
 
 	zbx_db_free_result(result);
+
+	/* disable "nonstandard use of \' in a string literal" warning */
+	if (ZBX_PG_ESCAPE_BACKSLASH)
+	{
+		if (0 < (ret = dbconn_execute(db, "set escape_string_warning to off")))
+			ret = ZBX_DB_OK;
+
+		if (ZBX_DB_OK != ret)
+			goto out;
+	}
 
 	result = dbconn_select(db, "show default_transaction_read_only");
 
